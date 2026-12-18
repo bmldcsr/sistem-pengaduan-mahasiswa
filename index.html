@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiLapor - Sistem Pengaduan Mahasiswa</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-content">
+      <div class="brand">
+        <span class="brand-badge">SL</span>
+        <div>
+          <h1>SiLapor Mahasiswa</h1>
+          <p>Layanan Pengaduan & Aspirasi Kampus</p>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <button id="btnToggleAdmin" class="btn btn-outline">Mode Admin: OFF</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-grid">
+    <!-- Kolom Kiri: Form Pengaduan -->
+    <section class="card">
+      <h2>Buat Pengaduan Baru</h2>
+      <p class="subtitle">Sampaikan keluhan terkait fasilitas, akademik, atau layanan kampus.</p>
+
+      <form id="formPengaduan">
+        <div class="form-group checkbox-group">
+          <input type="checkbox" id="isAnonim" />
+          <label for="isAnonim">Kirim sebagai Anonim (Sembunyikan Nama & NIM)</label>
+        </div>
+
+        <div id="identitasFields">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="nama">Nama Lengkap</label>
+              <input type="text" id="nama" placeholder="Contoh: Budi Santoso" />
+            </div>
+            <div class="form-group">
+              <label for="nim">NIM</label>
+              <input type="text" id="nim" placeholder="Contoh: 141251041" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="judul">Judul Laporan *</label>
+          <input type="text" id="judul" required placeholder="Contoh: AC Ruang Lab 2 Tidak Dingin" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="kategori">Kategori *</label>
+            <select id="kategori" required>
+              <option value="Fasilitas Kampus">Fasilitas Kampus</option>
+              <option value="Akademik & Dosen">Akademik & Dosen</option>
+              <option value="Keuangan & UKT">Keuangan & UKT</option>
+              <option value="IT & Jaringan WiFi">IT & Jaringan WiFi</option>
+              <option value="Kebersihan & Kantin">Kebersihan & Kantin</option>
+              <option value="Keamanan & Parkir">Keamanan & Parkir</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="lokasi">Lokasi Kejadian</label>
+            <input type="text" id="lokasi" placeholder="Contoh: Gedung B Lt. 2" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="deskripsi">Deskripsi Lengkap *</label>
+          <textarea id="deskripsi" rows="4" required placeholder="Jelaskan kronologi atau detail masalah secara jelas..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="foto">Bukti Foto (Opsional, maks. 1MB)</label>
+          <input type="file" id="foto" accept="image/*" />
+          <div id="previewContainer" class="hidden">
+            <img id="previewImg" src="" alt="Preview Foto" />
+            <button type="button" id="btnHapusFoto" class="btn-link">Hapus foto</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary full-width">Kirim Pengaduan</button>
+      </form>
+    </section>
+
+    <!-- Kolom Kanan: Daftar & Statistik Pengaduan -->
+    <section class="feed-section">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-num" id="statTotal">0</span>
+          <span class="stat-label">Total</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num text-warning" id="statMenunggu">0</span>
+          <span class="stat-label">Menunggu</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num text-info" id="statDiproses">0</span>
+          <span class="stat-label">Diproses</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num text-success" id="statSelesai">0</span>
+          <span class="stat-label">Selesai</span>
+        </div>
+      </div>
+
+      <div class="card filter-card">
+        <input type="text" id="searchInput" placeholder="Cari judul, ID tiket, atau isi laporan..." />
+        <select id="filterKategori">
+          <option value="Semua">Semua Kategori</option>
+          <option value="Fasilitas Kampus">Fasilitas Kampus</option>
+          <option value="Akademik & Dosen">Akademik & Dosen</option>
+          <option value="Keuangan & UKT">Keuangan & UKT</option>
+          <option value="IT & Jaringan WiFi">IT & Jaringan WiFi</option>
+          <option value="Kebersihan & Kantin">Kebersihan & Kantin</option>
+          <option value="Keamanan & Parkir">Keamanan & Parkir</option>
+        </select>
+        <select id="filterStatus">
+          <option value="Semua">Semua Status</option>
+          <option value="Menunggu">Menunggu</option>
+          <option value="Diproses">Diproses</option>
+          <option value="Selesai">Selesai</option>
+        </select>
+      </div>
+
+      <div id="daftarPengaduan" class="laporan-list"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>
