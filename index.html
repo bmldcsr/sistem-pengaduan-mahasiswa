@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SiLapor - Sistem Pengaduan Mahasiswa</title>
+  <title>Sistem Pengaduan Mahasiswa</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header class="navbar">
     <div class="container nav-content">
       <div class="brand">
-        <span class="brand-badge">SL</span>
+        <span class="brand-badge">SPM</span>
         <div>
-          <h1>SiLapor Mahasiswa</h1>
-          <p>Layanan Pengaduan & Aspirasi Kampus</p>
+          <h1>Sistem Pengaduan Mahasiswa</h1>
+          <p>Portal Pengaduan & Aspirasi Akademik</p>
         </div>
       </div>
       <div class="nav-actions">
-        <button id="btnToggleAdmin" class="btn btn-outline">Mode Admin: OFF</button>
+        <button id="btnToggleAdmin" class="btn btn-outline">Login Admin</button>
       </div>
     </div>
   </header>
@@ -88,7 +88,7 @@
       </form>
     </section>
 
-    <!-- Kolom Kanan: Daftar & Statistik Pengaduan -->
+    <!-- Kolom Kanan: Statistik, Filter & Daftar Laporan -->
     <section class="feed-section">
       <div class="stats-grid">
         <div class="stat-card">
@@ -131,6 +131,29 @@
       <div id="daftarPengaduan" class="laporan-list"></div>
     </section>
   </main>
+
+  <!-- Modal Login Admin -->
+  <div id="loginModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Login Administrator</h3>
+        <button type="button" id="btnCloseModal" class="btn-close">&times;</button>
+      </div>
+      <p class="subtitle">Masukkan password admin untuk mengelola status dan tanggapan laporan.</p>
+      <form id="formLoginAdmin">
+        <div class="form-group">
+          <label for="adminPassword">Password Admin</label>
+          <input type="password" id="adminPassword" required placeholder="Masukkan password..." />
+          <small class="hint">Password demo: <strong>admin123</strong></small>
+        </div>
+        <p id="loginError" class="error-text hidden">Password salah. Silakan coba lagi.</p>
+        <div class="modal-actions">
+          <button type="button" id="btnBatalLogin" class="btn btn-secondary">Batal</button>
+          <button type="submit" class="btn btn-primary">Masuk</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <div id="toast" class="toast hidden"></div>
   <script src="app.js"></script>
