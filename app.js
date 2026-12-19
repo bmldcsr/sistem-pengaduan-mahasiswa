@@ -1,26 +1,33 @@
-const STORAGE_KEY = "spm_mahasiswa_data_v1";
-const ADMIN_PASSWORD_DEMO = "admin123";
+const STORAGE_KEY = "spm_fasilitas_data_v1";
+
+// Daftar Akun Admin Demo
+const ADMIN_ACCOUNTS = [
+  { username: "admin", password: "admin123", nama: "Super Admin" },
+  { username: "sarpras", password: "sarpras123", nama: "Admin Sarpras" }
+];
 
 const dataAwal = [
   {
-    id: "LP-1001",
-    judul: "Koneksi WiFi di Perpustakaan Sering Putus",
-    kategori: "IT & Jaringan WiFi",
+    id: "FAS-1001",
+    judul: "Koneksi WiFi Perpustakaan Sering Putus",
+    kategori: "Jaringan WiFi & Listrik",
     lokasi: "Perpustakaan Lt. 2",
     deskripsi: "Sejak dua hari lalu jaringan WiFi kampus sering terputus saat jam sibuk perkuliahan.",
     pelapor: "Anonim",
     nim: "-",
     status: "Diproses",
-    tanggapan: "Tim IT sedang melakukan pengecekan access point di lantai 2.",
+    tanggapan: "Tim IT & Sarpras sedang melakukan pengecekan access point di lantai 2.",
     foto: "",
     rating: 0,
     komentarRating: "",
-    tanggal: "18 Des 2026"
+    tanggal: "18 Des 2026, 09:15",
+    waktuDiproses: "18 Des 2026, 13:40",
+    waktuSelesai: ""
   },
   {
-    id: "LP-1002",
+    id: "FAS-1002",
     judul: "Proyektor Ruang B.204 Redup",
-    kategori: "Fasilitas Kampus",
+    kategori: "Proyektor & Audio",
     lokasi: "Gedung B Lt. 2",
     deskripsi: "Tampilan proyektor sangat redup sehingga tulisan materi sulit dibaca dari bangku belakang.",
     pelapor: "Rina Wijaya",
@@ -30,17 +37,42 @@ const dataAwal = [
     foto: "",
     rating: 0,
     komentarRating: "",
-    tanggal: "17 Des 2026"
+    tanggal: "17 Des 2026, 10:00",
+    waktuDiproses: "17 Des 2026, 14:20",
+    waktuSelesai: "18 Des 2026, 11:05"
+  },
+  {
+    id: "FAS-1003",
+    judul: "AC Ruang Lab 1 Tidak Dingin",
+    kategori: "Ruang Kelas & AC",
+    lokasi: "Gedung Lab Lt. 1",
+    deskripsi: "AC menyala tetapi udara yang keluar tidak dingin sejak pagi.",
+    pelapor: "Budi Santoso",
+    nim: "141251041",
+    status: "Menunggu",
+    tanggapan: "",
+    foto: "",
+    rating: 0,
+    komentarRating: "",
+    tanggal: "19 Des 2026, 08:30",
+    waktuDiproses: "",
+    waktuSelesai: ""
   }
 ];
 
 let laporanList = JSON.parse(localStorage.getItem(STORAGE_KEY)) || dataAwal;
-let isAdmin = false;
+let currentAdmin = null;
 let fotoBase64 = "";
+let editingId = null;
 const selectedStars = {};
 
 // Elemen DOM
+const formCard = document.getElementById("formCard");
+const formHeading = document.getElementById("formHeading");
+const formSubtitle = document.getElementById("formSubtitle");
 const form = document.getElementById("formPengaduan");
+const btnSubmitForm = document.getElementById("btnSubmitForm");
+const btnBatalEdit = document.getElementById("btnBatalEdit");
 const isAnonimEl = document.getElementById("isAnonim");
 const identitasFields = document.getElementById("identitasFields");
 const fotoInput = document.getElementById("foto");
@@ -48,6 +80,7 @@ const previewContainer = document.getElementById("previewContainer");
 const previewImg = document.getElementById("previewImg");
 const btnHapusFoto = document.getElementById("btnHapusFoto");
 const btnToggleAdmin = document.getElementById("btnToggleAdmin");
+const adminLabel = document.getElementById("adminLabel");
 const searchInput = document.getElementById("searchInput");
 const filterKategori = document.getElementById("filterKategori");
 const filterStatus = document.getElementById("filterStatus");
@@ -57,6 +90,7 @@ const toastEl = document.getElementById("toast");
 // Modal Login DOM
 const loginModal = document.getElementById("loginModal");
 const formLoginAdmin = document.getElementById("formLoginAdmin");
+const adminUsernameInput = document.getElementById("adminUsername");
 const adminPasswordInput = document.getElementById("adminPassword");
 const loginError = document.getElementById("loginError");
 const btnCloseModal = document.getElementById("btnCloseModal");
@@ -64,6 +98,13 @@ const btnBatalLogin = document.getElementById("btnBatalLogin");
 
 function simpanData() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(laporanList));
+}
+
+function getWaktuSekarang() {
+  const now = new Date();
+  const tgl = now.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+  const jam = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+  return `${tgl}, ${jam}`;
 }
 
 function tampilkanToast(pesan) {
@@ -78,6 +119,25 @@ function escapeHTML(str) {
   }[m]));
 }
 
+// Reset Form & Keluar dari Mode Edit
+function resetFormMode() {
+  editingId = null;
+  form.reset();
+  identitasFields.classList.remove("hidden");
+  fotoBase64 = "";
+  previewContainer.classList.add("hidden");
+  formCard.classList.remove("editing-mode");
+  formHeading.textContent = "Lapor Kerusakan Fasilitas";
+  formSubtitle.textContent = "Laporkan fasilitas kampus yang rusak, bermasalah, atau butuh perbaikan.";
+  btnSubmitForm.textContent = "Kirim Laporan Fasilitas";
+  btnBatalEdit.classList.add("hidden");
+}
+
+btnBatalEdit.addEventListener("click", () => {
+  resetFormMode();
+  tampilkanToast("Edit laporan dibatalkan.");
+});
+
 // Toggle Anonim
 isAnonimEl.addEventListener("change", () => {
   identitasFields.classList.toggle("hidden", isAnonimEl.checked);
@@ -86,9 +146,10 @@ isAnonimEl.addEventListener("change", () => {
 // Login / Logout Admin
 function bukaModalLogin() {
   loginError.classList.add("hidden");
+  adminUsernameInput.value = "";
   adminPasswordInput.value = "";
   loginModal.classList.remove("hidden");
-  setTimeout(() => adminPasswordInput.focus(), 50);
+  setTimeout(() => adminUsernameInput.focus(), 50);
 }
 
 function tutupModalLogin() {
@@ -96,8 +157,10 @@ function tutupModalLogin() {
 }
 
 btnToggleAdmin.addEventListener("click", () => {
-  if (isAdmin) {
-    isAdmin = false;
+  if (currentAdmin) {
+    currentAdmin = null;
+    adminLabel.textContent = "";
+    adminLabel.classList.add("hidden");
     btnToggleAdmin.textContent = "Login Admin";
     btnToggleAdmin.classList.remove("active");
     renderLaporan();
@@ -115,13 +178,19 @@ loginModal.addEventListener("click", (e) => {
 
 formLoginAdmin.addEventListener("submit", (e) => {
   e.preventDefault();
-  if (adminPasswordInput.value === ADMIN_PASSWORD_DEMO) {
-    isAdmin = true;
-    btnToggleAdmin.textContent = "Logout Admin";
+  const user = adminUsernameInput.value.trim();
+  const pass = adminPasswordInput.value;
+  const cocok = ADMIN_ACCOUNTS.find(a => a.username === user && a.password === pass);
+
+  if (cocok) {
+    currentAdmin = cocok;
+    adminLabel.textContent = `Halo, ${cocok.nama}`;
+    adminLabel.classList.remove("hidden");
+    btnToggleAdmin.textContent = "Logout";
     btnToggleAdmin.classList.add("active");
     tutupModalLogin();
     renderLaporan();
-    tampilkanToast("Berhasil login sebagai Admin!");
+    tampilkanToast(`Berhasil login sebagai ${cocok.nama}!`);
   } else {
     loginError.classList.remove("hidden");
   }
@@ -151,20 +220,46 @@ btnHapusFoto.addEventListener("click", () => {
   previewContainer.classList.add("hidden");
 });
 
-// Submit Form Pengaduan
+// Submit Form (Tambah Baru / Simpan Edit)
 form.addEventListener("submit", (e) => {
   e.preventDefault();
 
   const anonim = isAnonimEl.checked;
   const nama = anonim ? "Anonim" : (document.getElementById("nama").value.trim() || "Mahasiswa");
   const nim = anonim ? "-" : (document.getElementById("nim").value.trim() || "-");
+  const judul = document.getElementById("judul").value.trim();
+  const kategori = document.getElementById("kategori").value;
+  const lokasi = document.getElementById("lokasi").value.trim();
+  const deskripsi = document.getElementById("deskripsi").value.trim();
+
+  if (editingId) {
+    const item = laporanList.find(l => l.id === editingId);
+    if (!item || item.status !== "Menunggu") {
+      alert("Laporan sudah diproses dan tidak dapat diedit.");
+      resetFormMode();
+      return;
+    }
+    item.pelapor = nama;
+    item.nim = nim;
+    item.judul = judul;
+    item.kategori = kategori;
+    item.lokasi = lokasi;
+    item.deskripsi = deskripsi;
+    item.foto = fotoBase64;
+    simpanData();
+    const updatedId = item.id;
+    resetFormMode();
+    renderLaporan();
+    tampilkanToast(`Perubahan laporan ${updatedId} berhasil disimpan!`);
+    return;
+  }
 
   const baru = {
-    id: `LP-${Math.floor(1000 + Math.random() * 9000)}`,
-    judul: document.getElementById("judul").value.trim(),
-    kategori: document.getElementById("kategori").value,
-    lokasi: document.getElementById("lokasi").value.trim() || "Area Kampus",
-    deskripsi: document.getElementById("deskripsi").value.trim(),
+    id: `FAS-${Math.floor(1000 + Math.random() * 9000)}`,
+    judul,
+    kategori,
+    lokasi,
+    deskripsi,
     pelapor: nama,
     nim,
     status: "Menunggu",
@@ -172,18 +267,61 @@ form.addEventListener("submit", (e) => {
     foto: fotoBase64,
     rating: 0,
     komentarRating: "",
-    tanggal: new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })
+    tanggal: getWaktuSekarang(),
+    waktuDiproses: "",
+    waktuSelesai: ""
   };
 
   laporanList.unshift(baru);
   simpanData();
-  form.reset();
-  identitasFields.classList.remove("hidden");
-  fotoBase64 = "";
-  previewContainer.classList.add("hidden");
+  resetFormMode();
   renderLaporan();
-  tampilkanToast(`Laporan ${baru.id} berhasil dikirim!`);
+  tampilkanToast(`Laporan fasilitas ${baru.id} berhasil dikirim!`);
 });
+
+// Edit Laporan oleh Mahasiswa (khusus status Menunggu)
+window.mulaiEditMahasiswa = function (id) {
+  const item = laporanList.find(l => l.id === id);
+  if (!item || item.status !== "Menunggu") return;
+
+  editingId = item.id;
+  const isAnon = item.pelapor === "Anonim";
+  isAnonimEl.checked = isAnon;
+  identitasFields.classList.toggle("hidden", isAnon);
+  document.getElementById("nama").value = isAnon ? "" : (item.pelapor === "Mahasiswa" ? "" : item.pelapor);
+  document.getElementById("nim").value = isAnon ? "" : (item.nim === "-" ? "" : item.nim);
+  document.getElementById("judul").value = item.judul;
+  document.getElementById("kategori").value = item.kategori;
+  document.getElementById("lokasi").value = item.lokasi;
+  document.getElementById("deskripsi").value = item.deskripsi;
+
+  fotoBase64 = item.foto || "";
+  if (fotoBase64) {
+    previewImg.src = fotoBase64;
+    previewContainer.classList.remove("hidden");
+  } else {
+    previewContainer.classList.add("hidden");
+  }
+
+  formCard.classList.add("editing-mode");
+  formHeading.textContent = `Edit Laporan (${item.id})`;
+  formSubtitle.textContent = "Perbarui detail laporan fasilitas Anda sebelum diproses admin.";
+  btnSubmitForm.textContent = "Simpan Perubahan";
+  btnBatalEdit.classList.remove("hidden");
+  formCard.scrollIntoView({ behavior: "smooth", block: "start" });
+};
+
+// Batalkan / Hapus Laporan oleh Mahasiswa (khusus status Menunggu)
+window.batalkanLaporanMahasiswa = function (id) {
+  const item = laporanList.find(l => l.id === id);
+  if (!item || item.status !== "Menunggu") return;
+  if (!confirm(`Batalkan dan hapus laporan ${id}?`)) return;
+  if (editingId === id) resetFormMode();
+  laporanList = laporanList.filter(l => l.id !== id);
+  simpanData();
+  renderLaporan();
+  tampilkanToast(`Laporan ${id} berhasil dibatalkan.`);
+};
 
 // Update Statistik
 function updateStats() {
@@ -201,7 +339,7 @@ function renderRatingSection(l) {
     const bintangPenuh = "★".repeat(l.rating) + "☆".repeat(5 - l.rating);
     return `
       <div class="rating-box">
-        <div class="rating-title">Penilaian Kepuasan Mahasiswa</div>
+        <div class="rating-title">Penilaian Kepuasan Perbaikan</div>
         <div class="star-display">${bintangPenuh} (${l.rating}/5)</div>
         ${l.komentarRating ? `<p>${escapeHTML(l.komentarRating)}</p>` : ""}
       </div>
@@ -215,7 +353,7 @@ function renderRatingSection(l) {
 
   return `
     <div class="rating-box">
-      <div class="rating-title">Beri Penilaian Penanganan</div>
+      <div class="rating-title">Beri Penilaian Hasil Perbaikan</div>
       <div class="star-picker">${tombolBintang}</div>
       <div class="rating-form-row">
         <input type="text" id="komentar-rating-${l.id}" placeholder="Tulis komentar kepuasan (opsional)..." />
@@ -236,6 +374,7 @@ function renderLaporan() {
     const cocokCari =
       l.judul.toLowerCase().includes(keyword) ||
       l.id.toLowerCase().includes(keyword) ||
+      l.lokasi.toLowerCase().includes(keyword) ||
       l.deskripsi.toLowerCase().includes(keyword);
     const cocokKat = kat === "Semua" || l.kategori === kat;
     const cocokStat = stat === "Semua" || l.status === stat;
@@ -243,7 +382,7 @@ function renderLaporan() {
   });
 
   if (filtered.length === 0) {
-    daftarEl.innerHTML = `<div class="empty-state">Belum ada pengaduan yang sesuai filter.</div>`;
+    daftarEl.innerHTML = `<div class="empty-state">Belum ada laporan fasilitas yang sesuai filter.</div>`;
     return;
   }
 
@@ -260,24 +399,35 @@ function renderLaporan() {
         </div>
         <div class="meta">
           <strong>${l.id}</strong> • ${escapeHTML(l.kategori)} • ${escapeHTML(l.lokasi)} •
-          Oleh: ${escapeHTML(l.pelapor)} ${l.nim !== "-" ? `(${escapeHTML(l.nim)})` : ""} • ${l.tanggal}
+          Oleh: ${escapeHTML(l.pelapor)} ${l.nim !== "-" ? `(${escapeHTML(l.nim)})` : ""}
         </div>
         <p>${escapeHTML(l.deskripsi)}</p>
-        ${l.foto ? `<img class="laporan-img" src="${l.foto}" alt="Bukti laporan" />` : ""}
+        ${l.foto ? `<img class="laporan-img" src="${l.foto}" alt="Bukti fasilitas" />` : ""}
+        <div class="timeline-box">
+          <span><strong>Dibuat:</strong> ${l.tanggal}</span>
+          ${l.waktuDiproses ? `<span><strong>Diproses:</strong> ${l.waktuDiproses}</span>` : ""}
+          ${l.waktuSelesai ? `<span><strong>Selesai:</strong> ${l.waktuSelesai}</span>` : ""}
+        </div>
         ${l.tanggapan ? `
           <div class="tanggapan-box">
-            <strong>Tanggapan Admin:</strong><br/>${escapeHTML(l.tanggapan)}
+            <strong>Tanggapan Tim Sarpras:</strong><br/>${escapeHTML(l.tanggapan)}
           </div>
         ` : ""}
         ${renderRatingSection(l)}
-        ${isAdmin ? `
+        ${!currentAdmin && l.status === "Menunggu" ? `
+          <div class="student-actions">
+            <button type="button" class="btn btn-sm btn-warning-outline" onclick="mulaiEditMahasiswa('${l.id}')">Edit Laporan</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="batalkanLaporanMahasiswa('${l.id}')">Batalkan</button>
+          </div>
+        ` : ""}
+        ${currentAdmin ? `
           <div class="admin-controls">
             <select id="status-${l.id}">
               <option value="Menunggu" ${l.status === "Menunggu" ? "selected" : ""}>Menunggu</option>
               <option value="Diproses" ${l.status === "Diproses" ? "selected" : ""}>Diproses</option>
               <option value="Selesai" ${l.status === "Selesai" ? "selected" : ""}>Selesai</option>
             </select>
-            <input type="text" id="resp-${l.id}" placeholder="Tulis tanggapan..." value="${escapeHTML(l.tanggapan)}" />
+            <input type="text" id="resp-${l.id}" placeholder="Tulis progres / tanggapan perbaikan..." value="${escapeHTML(l.tanggapan)}" />
             <button class="btn btn-primary" onclick="updateLaporan('${l.id}')">Simpan</button>
             <button class="btn btn-outline" onclick="hapusLaporan('${l.id}')">Hapus</button>
           </div>
@@ -311,15 +461,24 @@ window.kirimRating = function (id) {
 window.updateLaporan = function (id) {
   const item = laporanList.find(l => l.id === id);
   if (!item) return;
-  item.status = document.getElementById(`status-${id}`).value;
+  const statusBaru = document.getElementById(`status-${id}`).value;
+  if (statusBaru === "Diproses" && !item.waktuDiproses) {
+    item.waktuDiproses = getWaktuSekarang();
+  }
+  if (statusBaru === "Selesai" && !item.waktuSelesai) {
+    item.waktuSelesai = getWaktuSekarang();
+  }
+  item.status = statusBaru;
   item.tanggapan = document.getElementById(`resp-${id}`).value.trim();
+  if (editingId === id && statusBaru !== "Menunggu") resetFormMode();
   simpanData();
   renderLaporan();
-  tampilkanToast(`Laporan ${id} diperbarui.`);
+  tampilkanToast(`Laporan ${id} diperbarui oleh ${currentAdmin.nama}.`);
 };
 
 window.hapusLaporan = function (id) {
   if (!confirm(`Hapus laporan ${id}?`)) return;
+  if (editingId === id) resetFormMode();
   laporanList = laporanList.filter(l => l.id !== id);
   simpanData();
   renderLaporan();
