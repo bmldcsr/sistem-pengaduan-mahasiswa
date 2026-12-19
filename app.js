@@ -1,4 +1,5 @@
-const STORAGE_KEY = "silapor_mahasiswa_data_v1";
+const STORAGE_KEY = "spm_mahasiswa_data_v1";
+const ADMIN_PASSWORD_DEMO = "admin123";
 
 const dataAwal = [
   {
@@ -12,13 +13,31 @@ const dataAwal = [
     status: "Diproses",
     tanggapan: "Tim IT sedang melakukan pengecekan access point di lantai 2.",
     foto: "",
+    rating: 0,
+    komentarRating: "",
     tanggal: "18 Des 2026"
+  },
+  {
+    id: "LP-1002",
+    judul: "Proyektor Ruang B.204 Redup",
+    kategori: "Fasilitas Kampus",
+    lokasi: "Gedung B Lt. 2",
+    deskripsi: "Tampilan proyektor sangat redup sehingga tulisan materi sulit dibaca dari bangku belakang.",
+    pelapor: "Rina Wijaya",
+    nim: "141251088",
+    status: "Selesai",
+    tanggapan: "Lampu proyektor sudah diganti dengan unit baru oleh bagian Sarpras.",
+    foto: "",
+    rating: 0,
+    komentarRating: "",
+    tanggal: "17 Des 2026"
   }
 ];
 
 let laporanList = JSON.parse(localStorage.getItem(STORAGE_KEY)) || dataAwal;
 let isAdmin = false;
 let fotoBase64 = "";
+const selectedStars = {};
 
 // Elemen DOM
 const form = document.getElementById("formPengaduan");
@@ -34,6 +53,14 @@ const filterKategori = document.getElementById("filterKategori");
 const filterStatus = document.getElementById("filterStatus");
 const daftarEl = document.getElementById("daftarPengaduan");
 const toastEl = document.getElementById("toast");
+
+// Modal Login DOM
+const loginModal = document.getElementById("loginModal");
+const formLoginAdmin = document.getElementById("formLoginAdmin");
+const adminPasswordInput = document.getElementById("adminPassword");
+const loginError = document.getElementById("loginError");
+const btnCloseModal = document.getElementById("btnCloseModal");
+const btnBatalLogin = document.getElementById("btnBatalLogin");
 
 function simpanData() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(laporanList));
@@ -56,12 +83,48 @@ isAnonimEl.addEventListener("change", () => {
   identitasFields.classList.toggle("hidden", isAnonimEl.checked);
 });
 
-// Toggle Mode Admin
+// Login / Logout Admin
+function bukaModalLogin() {
+  loginError.classList.add("hidden");
+  adminPasswordInput.value = "";
+  loginModal.classList.remove("hidden");
+  setTimeout(() => adminPasswordInput.focus(), 50);
+}
+
+function tutupModalLogin() {
+  loginModal.classList.add("hidden");
+}
+
 btnToggleAdmin.addEventListener("click", () => {
-  isAdmin = !isAdmin;
-  btnToggleAdmin.textContent = `Mode Admin: ${isAdmin ? "ON" : "OFF"}`;
-  btnToggleAdmin.classList.toggle("active", isAdmin);
-  renderLaporan();
+  if (isAdmin) {
+    isAdmin = false;
+    btnToggleAdmin.textContent = "Login Admin";
+    btnToggleAdmin.classList.remove("active");
+    renderLaporan();
+    tampilkanToast("Anda telah logout dari Mode Admin.");
+  } else {
+    bukaModalLogin();
+  }
+});
+
+btnCloseModal.addEventListener("click", tutupModalLogin);
+btnBatalLogin.addEventListener("click", tutupModalLogin);
+loginModal.addEventListener("click", (e) => {
+  if (e.target === loginModal) tutupModalLogin();
+});
+
+formLoginAdmin.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (adminPasswordInput.value === ADMIN_PASSWORD_DEMO) {
+    isAdmin = true;
+    btnToggleAdmin.textContent = "Logout Admin";
+    btnToggleAdmin.classList.add("active");
+    tutupModalLogin();
+    renderLaporan();
+    tampilkanToast("Berhasil login sebagai Admin!");
+  } else {
+    loginError.classList.remove("hidden");
+  }
 });
 
 // Upload & Preview Foto
@@ -88,7 +151,7 @@ btnHapusFoto.addEventListener("click", () => {
   previewContainer.classList.add("hidden");
 });
 
-// Submit Form
+// Submit Form Pengaduan
 form.addEventListener("submit", (e) => {
   e.preventDefault();
 
@@ -107,6 +170,8 @@ form.addEventListener("submit", (e) => {
     status: "Menunggu",
     tanggapan: "",
     foto: fotoBase64,
+    rating: 0,
+    komentarRating: "",
     tanggal: new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })
   };
 
@@ -126,6 +191,38 @@ function updateStats() {
   document.getElementById("statMenunggu").textContent = laporanList.filter(l => l.status === "Menunggu").length;
   document.getElementById("statDiproses").textContent = laporanList.filter(l => l.status === "Diproses").length;
   document.getElementById("statSelesai").textContent = laporanList.filter(l => l.status === "Selesai").length;
+}
+
+// Render Bagian Rating
+function renderRatingSection(l) {
+  if (l.status !== "Selesai") return "";
+
+  if (l.rating && l.rating > 0) {
+    const bintangPenuh = "★".repeat(l.rating) + "☆".repeat(5 - l.rating);
+    return `
+      <div class="rating-box">
+        <div class="rating-title">Penilaian Kepuasan Mahasiswa</div>
+        <div class="star-display">${bintangPenuh} (${l.rating}/5)</div>
+        ${l.komentarRating ? `<p>${escapeHTML(l.komentarRating)}</p>` : ""}
+      </div>
+    `;
+  }
+
+  const pilihan = selectedStars[l.id] || 0;
+  const tombolBintang = [1, 2, 3, 4, 5].map(n => `
+    <button type="button" class="star-btn ${n <= pilihan ? "active" : ""}" onclick="pilihBintang('${l.id}', ${n})" aria-label="Beri ${n} bintang">★</button>
+  `).join("");
+
+  return `
+    <div class="rating-box">
+      <div class="rating-title">Beri Penilaian Penanganan</div>
+      <div class="star-picker">${tombolBintang}</div>
+      <div class="rating-form-row">
+        <input type="text" id="komentar-rating-${l.id}" placeholder="Tulis komentar kepuasan (opsional)..." />
+        <button type="button" class="btn btn-primary" onclick="kirimRating('${l.id}')">Kirim Rating</button>
+      </div>
+    </div>
+  `;
 }
 
 // Render Daftar Laporan
@@ -172,6 +269,7 @@ function renderLaporan() {
             <strong>Tanggapan Admin:</strong><br/>${escapeHTML(l.tanggapan)}
           </div>
         ` : ""}
+        ${renderRatingSection(l)}
         ${isAdmin ? `
           <div class="admin-controls">
             <select id="status-${l.id}">
@@ -188,6 +286,27 @@ function renderLaporan() {
     `;
   }).join("");
 }
+
+window.pilihBintang = function (id, jumlah) {
+  selectedStars[id] = jumlah;
+  renderLaporan();
+};
+
+window.kirimRating = function (id) {
+  const nilai = selectedStars[id] || 0;
+  if (nilai === 0) {
+    alert("Silakan pilih jumlah bintang (1–5) terlebih dahulu.");
+    return;
+  }
+  const item = laporanList.find(l => l.id === id);
+  if (!item) return;
+  const inputKomentar = document.getElementById(`komentar-rating-${id}`);
+  item.rating = nilai;
+  item.komentarRating = inputKomentar ? inputKomentar.value.trim() : "";
+  simpanData();
+  renderLaporan();
+  tampilkanToast(`Terima kasih! Rating ${nilai}/5 untuk ${id} tersimpan.`);
+};
 
 window.updateLaporan = function (id) {
   const item = laporanList.find(l => l.id === id);
