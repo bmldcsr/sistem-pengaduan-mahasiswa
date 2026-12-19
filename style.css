@@ -1,5 +1,4 @@
 :root {
-  /* Palet Khas SIAKAD Akademik */
   --bg: #f1f5f9;
   --surface: #ffffff;
   --surface-2: #f8fafc;
@@ -39,7 +38,6 @@ body {
   padding: 0 20px;
 }
 
-/* Navbar Biru Tua khas SIAKAD */
 .navbar {
   background: var(--primary-dark);
   color: #ffffff;
@@ -56,6 +54,18 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 16px;
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-label {
+  font-size: 0.85rem;
+  color: #fde68a;
+  font-weight: 600;
 }
 
 .brand {
@@ -89,7 +99,6 @@ body {
   color: #cbd5e1;
 }
 
-/* Layout Utama */
 .main-grid {
   display: grid;
   grid-template-columns: 380px 1fr;
@@ -106,6 +115,11 @@ body {
   box-shadow: var(--shadow);
 }
 
+.card.editing-mode {
+  border-color: var(--warning);
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.15);
+}
+
 .card h2 {
   font-size: 1.1rem;
   color: var(--primary-dark);
@@ -120,7 +134,6 @@ body {
   margin: 8px 0 16px;
 }
 
-/* Form Input */
 .form-group {
   margin-bottom: 13px;
 }
@@ -129,6 +142,12 @@ body {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+}
+
+.form-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 label {
@@ -216,7 +235,6 @@ textarea:focus {
   margin-top: 4px;
 }
 
-/* Tombol */
 .btn {
   padding: 9px 15px;
   border-radius: 4px;
@@ -225,6 +243,11 @@ textarea:focus {
   font-weight: 600;
   font-size: 0.88rem;
   transition: background 0.15s;
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 0.8rem;
 }
 
 .btn-primary {
@@ -243,6 +266,16 @@ textarea:focus {
 
 .btn-secondary:hover {
   background: #cbd5e1;
+}
+
+.btn-warning-outline {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fcd34d;
+}
+
+.btn-warning-outline:hover {
+  background: #fef3c7;
 }
 
 .navbar .btn-outline {
@@ -275,7 +308,6 @@ textarea:focus {
   width: 100%;
 }
 
-/* Kotak Statistik */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -315,16 +347,14 @@ textarea:focus {
 .text-info { color: var(--info) !important; }
 .text-success { color: var(--success) !important; }
 
-/* Filter Bar */
 .filter-card {
   display: grid;
-  grid-template-columns: 1fr 180px 145px;
+  grid-template-columns: 1fr 190px 140px;
   gap: 10px;
   padding: 12px;
   margin-bottom: 16px;
 }
 
-/* Daftar Laporan */
 .laporan-list {
   display: flex;
   flex-direction: column;
@@ -395,7 +425,28 @@ textarea:focus {
   color: #0c4a6e;
 }
 
-/* Fitur Rating Kepuasan */
+.timeline-box {
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  font-size: 0.78rem;
+  color: #475569;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.student-actions {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed #e2e8f0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .rating-box {
   margin-top: 12px;
   padding: 12px 14px;
@@ -464,7 +515,6 @@ textarea:focus {
   border-radius: var(--radius);
 }
 
-/* Modal Login Admin */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -513,7 +563,6 @@ textarea:focus {
   margin-top: 6px;
 }
 
-/* Toast */
 .toast {
   position: fixed;
   bottom: 24px;
@@ -539,4 +588,5 @@ textarea:focus {
   .admin-controls { grid-template-columns: 1fr; }
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
   .rating-form-row { flex-direction: column; }
+  .admin-label { display: none; }
 }
